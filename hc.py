@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 mpvd
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Home Connect: one-time cloud login (fetch the device key) and local connection.
 
 Protocol re-implemented after https://github.com/hcpy2-0/hcpy (MIT): appliances with TLS

@@ -97,7 +97,8 @@ and `public/index.html` (the page).
 ## Credits
 
 The protocol was reverse-engineered by [hcpy](https://github.com/hcpy2-0/hcpy) (MIT, Trammell Hudson and
-contributors). This project is a compact reimplementation for dishwashers, with its own web interface.
+contributors). This project is a compact reimplementation for dishwashers, with its own web interface. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
@@ -106,7 +107,7 @@ All trademarks belong to their owners. Use at your own risk.
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0-or-later](LICENSE). © 2026 mpvd
 
 ---
 

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 mpvd
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Control a Home Connect dishwasher locally: a small web interface, no cloud."""
 import json
 import os

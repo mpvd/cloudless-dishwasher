@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 mpvd
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Dishwasher icon: teal square, white dishwasher with a water drop."""
 import sys
 from PIL import Image, ImageDraw
