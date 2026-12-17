@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" font-family="system-ui,sans-serif" font-size="13"><rect width="420" height="150" fill="#fff"/>
+<rect x="10" y="10" width="400" height="130" rx="6" fill="#fff" stroke="#cfd8dc"/>
+<rect x="10" y="10" width="400" height="22" fill="#f1f3f4"/><text x="20" y="25" fill="#666">Elements</text><rect x="86" y="10" width="64" height="22" fill="#fff" stroke="#e65100" stroke-width="2"/><text x="94" y="25" font-weight="bold" fill="#e65100">Console</text>
+<rect x="12" y="44" width="396" height="42" fill="#fff0f0" stroke="#e65100" stroke-width="2.5" rx="3"/>
+<text x="20" y="62" fill="#c62828" font-family="monospace" font-size="11.5">&#x2716; Failed to launch 'hcauth://auth/prod?code=</text>
+<text x="20" y="78" fill="#c62828" font-family="monospace" font-size="11.5">AbCd1234…&amp;state=…' because the scheme does not</text>
+<rect x="150" y="96" width="150" height="34" rx="6" fill="#fff" stroke="#999"/><text x="162" y="118" fill="#333">Copy message</text>
+<text x="20" y="118" fill="#e65100" font-weight="bold">right-click the red line</text></svg>

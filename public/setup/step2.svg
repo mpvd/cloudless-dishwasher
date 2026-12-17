@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" font-family="system-ui,sans-serif" font-size="13"><rect width="420" height="150" fill="#fff"/>
+<rect x="10" y="10" width="400" height="130" rx="6" fill="#fafafa" stroke="#cfd8dc"/>
+<rect x="10" y="10" width="400" height="26" rx="6" fill="#eceff1"/><text x="26" y="28" fill="#607d8b">Home Connect login (SingleKey ID)</text>
+<rect x="10" y="76" width="400" height="64" fill="#fff" stroke="#cfd8dc"/>
+<rect x="10" y="76" width="400" height="22" fill="#f1f3f4"/>
+<text x="20" y="91" fill="#666">Elements</text><rect x="86" y="76" width="64" height="22" fill="#fff" stroke="#e65100" stroke-width="2"/><text x="94" y="91" font-weight="bold" fill="#e65100">Console</text><text x="170" y="91" fill="#666">Network</text>
+<text x="20" y="122" fill="#999">(empty for now)</text>
+<rect x="300" y="42" width="100" height="26" rx="6" fill="#e65100"/><text x="316" y="60" fill="#fff" font-weight="bold">Press F12</text>
+<path d="M350 70 L350 86" stroke="#e65100" stroke-width="2.5"/></svg>

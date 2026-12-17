@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" font-family="system-ui,sans-serif" font-size="13"><rect width="420" height="150" fill="#fff"/>
+<rect x="10" y="10" width="400" height="26" rx="6" fill="#eceff1"/><circle cx="26" cy="23" r="5" fill="#bbb"/><circle cx="42" cy="23" r="5" fill="#bbb"/><circle cx="58" cy="23" r="5" fill="#bbb"/>
+<rect x="76" y="15" width="320" height="16" rx="8" fill="#fff" stroke="#cfd8dc"/><text x="88" y="27" fill="#607d8b">http://&lt;your-computer&gt;:8080</text>
+<rect x="10" y="40" width="400" height="100" rx="6" fill="#fafafa" stroke="#cfd8dc"/>
+<text x="26" y="66" font-weight="bold" fill="#333">One-time setup</text>
+<rect x="26" y="82" width="150" height="34" rx="8" fill="#2f7d32"/><text x="42" y="104" fill="#fff" font-weight="bold">Open login page</text>
+<path d="M200 99 L178 99" stroke="#e65100" stroke-width="3" marker-end="url(#a)"/><defs><marker id="a" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto"><path d="M8 0L0 4L8 8z" fill="#e65100"/></marker></defs>
+<text x="208" y="104" fill="#e65100" font-weight="bold">1. click</text></svg>

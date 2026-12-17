@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dishwasher</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#00838f">
+<meta name="apple-mobile-web-app-title" content="Dishwasher">
+<style>
+  :root { color-scheme: light dark; --accent: #2f7d32; --warn: #e65100; --err: #d32f2f; --line: #8884; }
+  body { font-family: system-ui, sans-serif; margin: 0; display: flex; justify-content: center; }
+  main { max-width: 460px; width: 100%; padding: 20px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #9e9e9e; }
+  .dot.on { background: var(--accent); }
+  .sub { opacity: .7; font-size: .9rem; margin-bottom: 16px; }
+  section, details.box { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .big { font-size: 1.6rem; font-weight: 600; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
+  .bar div { height: 100%; background: var(--accent); width: 0; transition: width .5s; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; }
+  dt { opacity: .7; } dd { margin: 0; }
+  .warn { color: var(--warn); margin: 4px 0; } .err { color: var(--err); white-space: pre-wrap; margin: 6px 0; }
+  .hint { background: #ff980022; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .95rem; }
+  .progs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .progs button { padding: 12px 6px; }
+  .progs button.sel { outline: 3px solid var(--accent); }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: #8881; padding: 10px 14px;
+    cursor: pointer; transition: transform .08s, filter .15s, background .2s; }
+  button:active:not(:disabled) { transform: scale(.97); filter: brightness(.85); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--accent); color: #fff; border: none; width: 100%; font-size: 1.1rem; padding: 14px; }
+  button.danger { background: var(--err); color: #fff; border: none; width: 100%; }
+  /* on/off: one button that toggles between both states */
+  button.power { width: 100%; font-size: 1.1rem; padding: 14px; border: 2px solid var(--err); color: var(--err); background: none; }
+  button.power.off { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.busy { animation: pulse 1s ease-in-out infinite; pointer-events: none; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .row { display: flex; gap: 8px; margin-top: 10px; } .row > * { flex: 1; }
+  label.opt { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  label.opt.pending { opacity: .5; }
+  #delayRow { white-space: nowrap; }
+  select, input[type=text] { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); width: 100%; box-sizing: border-box; }
+  details summary { cursor: pointer; opacity: .8; }
+  details.box summary { opacity: 1; font-weight: 600; }
+  .set { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .set:first-of-type { border-top: none; }
+  .set select { width: auto; max-width: 220px; }
+  .set small { grid-column: 1 / -1; opacity: .65; }
+  .set .ok { color: var(--accent); } .set .bad { color: var(--err); }
+  .set.pending { opacity: .5; }
+  table { font-size: .8rem; font-family: ui-monospace, monospace; border-collapse: collapse; width: 100%; }
+  td { border-top: 1px solid var(--line); padding: 2px 4px; word-break: break-all; vertical-align: top; }
+  ol li { margin-bottom: 10px; } code { word-break: break-all; }
+  ol li img { display: block; max-width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="dot" id="dot"></span><span data-i18n="title"></span></h1>
+  <div class="sub" id="sub">…</div>
+  <div class="err" id="err"></div>
+
+  <!-- one-time setup -->
+  <section id="setup" hidden>
+    <b data-i18n="setupTitle"></b>
+    <p data-i18n="setupIntro"></p>
+    <p class="hint" data-i18n="setupHint"></p>
+    <ol>
+      <li><span data-i18n="step1"></span> <button id="loginStart" data-i18n="loginStart"></button>
+        <img src="/setup/step1.svg" alt="" loading="lazy"></li>
+      <li data-i18n="step2"><img src="/setup/step2.svg" alt="" loading="lazy"></li>
+      <li><span data-i18n="step3"></span>
+        <img src="/setup/step3.svg" alt="" loading="lazy"></li>
+      <li data-i18n="step4"></li>
+    </ol>
+    <input type="text" id="code" placeholder="hcauth://auth/prod?code=…&state=…">
+    <div class="row"><button class="primary" id="loginFinish" disabled data-i18n="loginFinish"></button></div>
+    <p class="sub" data-i18n="setupNote"></p>
+  </section>
+
+  <div id="main" hidden>
+    <section>
+      <div class="big" id="op">–</div>
+      <div id="prog"></div>
+      <div class="bar" id="barWrap" hidden><div id="bar"></div></div>
+      <dl id="facts"></dl>
+      <div id="warnings"></div>
+    </section>
+
+    <section id="control">
+      <button class="power" id="power">…</button>
+      <div id="remoteHint" class="hint" data-i18n="remoteHint" hidden></div>
+      <div id="startArea">
+        <p><b data-i18n="program"></b></p>
+        <div id="offHint" class="sub" data-i18n="offHint" hidden></div>
+        <div class="progs" id="progs"></div>
+        <div id="opts"></div>
+        <label id="delayRow" class="opt" hidden><span data-i18n="startIn"></span>
+          <select id="delay"></select></label>
+        <div class="row"><button class="primary" id="start" disabled data-i18n="start"></button></div>
+      </div>
+      <div class="row" id="abortRow" hidden><button class="danger" id="abort" data-i18n="abort"></button></div>
+    </section>
+
+    <details class="box" id="settingsBox">
+      <summary data-i18n="settings"></summary>
+      <div id="settings"></div>
+    </details>
+
+    <details>
+      <summary data-i18n="allValues"></summary>
+      <table id="all"></table>
+    </details>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const short = n => (n || '').split('.').pop();
+
+// ---- Language: German if the browser asks for German, otherwise English ----
+const LANG = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
+document.documentElement.lang = LANG;
+const pick = o => o[LANG];
+
+// Texts of the page. Unknown programs, options, events and settings fall back to the raw name.
+const I18N = {
+  en: {
+    title: 'Dishwasher', notSetUp: 'Not set up yet',
+    connected: h => `connected (${h})`, disconnected: h => `no connection to ${h}`,
+    setupTitle: 'One-time setup',
+    setupIntro: "The local connection needs your dishwasher's key from your Home Connect account. You fetch it once via the cloud; after that everything runs directly in your home network.",
+    setupHint: '<b>Use a computer</b> (Chrome or Firefox), not a phone. Open the developer tools with <b>F12 before you sign in</b>. The code is valid for a few minutes and only once. If anything fails, just click “Open login page” again.',
+    step1: 'Click:', loginStart: 'Open login page',
+    step2: 'Press <b>F12</b> in the new login tab and open the <i>Console</i> tab. Then sign in with your Home Connect / SingleKey ID account.<br>',
+    step3: 'After the login the browser cannot open an address starting with <code>hcauth://</code>. That is expected: a red line appears in the console (<i>Failed to launch \'hcauth://auth/prod?code=…\'</i>). Right-click it → <i>Copy message</i>, or select it and copy. (Not there? Open the <i>Network</i> tab and look for the request starting with <code>hcauth://</code>.)',
+    step4: 'Paste it here (the whole line is fine) and click “Fetch key”:',
+    loginFinish: 'Fetch key', loading: 'loading …',
+    setupNote: 'You never have to do this again, unless you reset the dishwasher’s network settings.',
+    remoteHint: 'Remote start is not enabled on the machine. To start, press the <b>Remote Start</b> (or Home Connect) button on the machine, or choose “Remote start: always allowed” in the settings.',
+    program: 'Program', offHint: 'The machine is off – your selection is sent when you start.',
+    startIn: 'Start in', now: 'now', start: 'Start', abort: 'Abort program', abortAsk: 'Really abort the program?',
+    settings: 'Settings', allValues: 'All values',
+    on: 'Switch on', off: 'Switch off', switchingOn: 'Switching on …', switchingOff: 'Switching off …',
+    door: 'Door', remaining: 'Time left', ends: 'Done at', clock: '', duration: 'Duration', durationNote: 'about {t} (selected program)',
+    estimated: ' (estimated)', progress: 'Progress', startsIn: 'Starts in', phase: 'Phase',
+    applied: '✓ applied', hSuffix: 'h',
+  },
+  de: {
+    title: 'Spülmaschine', notSetUp: 'Noch nicht eingerichtet',
+    connected: h => `verbunden (${h})`, disconnected: h => `keine Verbindung zu ${h}`,
+    setupTitle: 'Einmalige Einrichtung',
+    setupIntro: 'Für die lokale Verbindung braucht es den Geräteschlüssel aus deinem Home-Connect-Konto. Das geht einmal über die Cloud, danach läuft alles direkt im Heimnetz.',
+    setupHint: '<b>Am Computer</b> (Chrome oder Firefox), nicht am Handy. Die Entwicklertools mit <b>F12 vor dem Anmelden</b> öffnen. Der Code gilt nur wenige Minuten und nur einmal. Bei einem Fehler einfach noch einmal „Login-Seite öffnen“.',
+    step1: 'Klicken:', loginStart: 'Login-Seite öffnen',
+    step2: 'Im neuen Login-Tab <b>F12</b> drücken und den Reiter <i>Konsole</i> öffnen. Dann mit dem Home-Connect-/SingleKey-ID-Konto anmelden.<br>',
+    step3: 'Nach dem Login kann der Browser eine Adresse mit <code>hcauth://</code> nicht öffnen. Das ist gewollt: In der Konsole erscheint eine rote Zeile (<i>Failed to launch \'hcauth://auth/prod?code=…\'</i>). Rechtsklick darauf → <i>Nachricht kopieren</i>, oder markieren und kopieren. (Nicht zu sehen? Im Reiter <i>Netzwerk</i> nach der Anfrage suchen, die mit <code>hcauth://</code> beginnt.)',
+    step4: 'Hier einfügen (die ganze Zeile genügt) und „Schlüssel holen“ klicken:',
+    loginFinish: 'Schlüssel holen', loading: 'wird geladen …',
+    setupNote: 'Das ist nur einmal nötig – außer du setzt die Netzwerkeinstellungen der Spülmaschine zurück.',
+    remoteHint: 'Fernstart ist an der Maschine nicht freigegeben. Zum Starten an der Maschine die Taste <b>Remote Start</b> (bzw. Home Connect) drücken – oder unter Einstellungen „Fernstart: dauerhaft erlaubt“ wählen.',
+    program: 'Programm', offHint: 'Maschine ist aus – die Auswahl wird beim Start übertragen.',
+    startIn: 'Start in', now: 'sofort', start: 'Starten', abort: 'Programm abbrechen', abortAsk: 'Programm wirklich abbrechen?',
+    settings: 'Einstellungen', allValues: 'Alle Werte',
+    on: 'Einschalten', off: 'Ausschalten', switchingOn: 'Wird eingeschaltet …', switchingOff: 'Wird ausgeschaltet …',
+    door: 'Tür', remaining: 'Restzeit', ends: 'Fertig um', clock: ' Uhr', duration: 'Dauer', durationNote: 'ca. {t} (gewähltes Programm)',
+    estimated: ' (geschätzt)', progress: 'Fortschritt', startsIn: 'Start in', phase: 'Phase',
+    applied: '✓ übernommen', hSuffix: 'h',
+  },
+};
+const T = I18N[LANG];
+document.title = T.title;
+for (const el of document.querySelectorAll('[data-i18n]')) el.insertAdjacentHTML('afterbegin', T[el.dataset.i18n]);
+
+const OP = pick({
+  en: { Inactive: 'Off / inactive', Ready: 'Ready', DelayedStart: 'Starts later', Run: 'Running', Pause: 'Paused',
+    ActionRequired: 'Action required', Finished: 'Finished', Error: 'Error', Aborting: 'Aborting' },
+  de: { Inactive: 'Aus / inaktiv', Ready: 'Bereit', DelayedStart: 'Startet später', Run: 'Läuft', Pause: 'Pausiert',
+    ActionRequired: 'Aktion nötig', Finished: 'Fertig', Error: 'Störung', Aborting: 'Wird abgebrochen' } });
+const PROG = pick({
+  en: { PreRinse: 'Pre-rinse', Auto1: 'Auto 35–45 °C', Auto2: 'Auto 45–65 °C', Auto3: 'Auto 65–75 °C',
+    Eco50: 'Eco 50 °C', Quick45: 'Speed 45 °C', Quick65: 'Speed 65 °C', Intensiv70: 'Intensive 70 °C',
+    Intensiv45: 'Intensive 45 °C', Normal45: 'Normal 45 °C', Normal65: 'Normal 65 °C', Glas40: 'Glass 40 °C',
+    GlassCare: 'Glass care', GlassShine: 'Glass 40 °C', NightWash: 'Silence', Kurz60: 'Short 60 °C', Super60: 'Super 60 °C',
+    MagicDaily: 'Magic Daily', ExpressSparkle65: 'Express Sparkle', MachineCare: 'Machine care',
+    SteamFresh: 'Steam Fresh', MaximumCleaning: 'Maximum cleaning', MixedLoad: 'Mixed load',
+    AutoHalfLoad: 'Auto half load', IntensivPower: 'Intensive Power', '001': 'Favourite' },
+  de: { PreRinse: 'Vorspülen', Auto1: 'Auto 35–45 °C', Auto2: 'Auto 45–65 °C', Auto3: 'Auto 65–75 °C',
+    Eco50: 'Eco 50 °C', Quick45: 'Speed 45 °C', Quick65: 'Speed 65 °C', Intensiv70: 'Intensiv 70 °C',
+    Intensiv45: 'Intensiv 45 °C', Normal45: 'Normal 45 °C', Normal65: 'Normal 65 °C', Glas40: 'Glas 40 °C',
+    GlassCare: 'Glasschonend', GlassShine: 'Glas 40 °C', NightWash: 'Silence', Kurz60: 'Kurz 60 °C', Super60: 'Super 60 °C',
+    MagicDaily: 'Magic Daily', ExpressSparkle65: 'Express Sparkle', MachineCare: 'Maschinenpflege',
+    SteamFresh: 'Steam Fresh', MaximumCleaning: 'Maximale Reinigung', MixedLoad: 'Gemischte Beladung',
+    AutoHalfLoad: 'Auto halbe Beladung', IntensivPower: 'Intensiv Power', '001': 'Favorit' } });
+const OPT = pick({
+  en: { IntensivZone: 'IntensivZone', VarioSpeedPlus: 'VarioSpeed Plus', VarioSpeed: 'VarioSpeed',
+    HalfLoad: 'Half load', ExtraDry: 'Extra dry', HygienePlus: 'Hygiene Plus', BrillianceDry: 'Brilliance Dry',
+    ZeoliteDry: 'Zeolite drying', SilenceOnDemand: 'Silence on demand', EcoDry: 'Eco Dry', ExtraRinse: 'Extra rinse',
+    SmartStartEnabled: 'Smart Start' },
+  de: { IntensivZone: 'IntensivZone', VarioSpeedPlus: 'VarioSpeed Plus', VarioSpeed: 'VarioSpeed',
+    HalfLoad: 'Halbe Beladung', ExtraDry: 'Extra Trocken', HygienePlus: 'Hygiene Plus', BrillianceDry: 'Brilliance Dry',
+    ZeoliteDry: 'Zeolith-Trocknung', SilenceOnDemand: 'Silence on demand', EcoDry: 'Eco Dry', ExtraRinse: 'Extra Spülen',
+    SmartStartEnabled: 'Smart Start' } });
+const EVENTS = pick({
+  en: { SaltLack: 'Salt missing', SaltNearlyEmpty: 'Salt nearly empty', RinseAidLack: 'Rinse aid missing',
+    RinseAidNearlyEmpty: 'Rinse aid nearly empty', MachineCareReminder: 'Machine care due',
+    LowWaterPressure: 'Water pressure too low', AquaStopOccured: 'AquaStop triggered', CheckFilterSystem: 'Check the filter',
+    DrainingNotPossible: 'Cannot drain', DrainPumpBlocked: 'Drain pump blocked',
+    WaterheaterCalcified: 'Heater scaled up', LowVoltage: 'Low voltage', InternalError: 'Internal error',
+    ProgramAborted: 'Program aborted', ProgramFinished: 'Program finished' },
+  de: { SaltLack: 'Salz fehlt', SaltNearlyEmpty: 'Salz fast leer', RinseAidLack: 'Klarspüler fehlt',
+    RinseAidNearlyEmpty: 'Klarspüler fast leer', MachineCareReminder: 'Maschinenpflege fällig',
+    LowWaterPressure: 'Wasserdruck zu niedrig', AquaStopOccured: 'AquaStop ausgelöst', CheckFilterSystem: 'Filter prüfen',
+    DrainingNotPossible: 'Abpumpen nicht möglich', DrainPumpBlocked: 'Laugenpumpe blockiert',
+    WaterheaterCalcified: 'Heizung verkalkt', LowVoltage: 'Unterspannung', InternalError: 'Interner Fehler',
+    ProgramAborted: 'Programm abgebrochen', ProgramFinished: 'Programm fertig' } });
+const DOOR = pick({ en: { Open: 'open', Closed: 'closed', Locked: 'locked' }, de: { Open: 'offen', Closed: 'zu', Locked: 'verriegelt' } });
+
+// Settings: label, value labels, note. Settings not listed appear with their original name.
+const LEVEL = pick({ en: { Off: 'off', Low: 'quiet', Medium: 'medium', High: 'loud' }, de: { Off: 'aus', Low: 'leise', Medium: 'mittel', High: 'laut' } });
+const SET = pick({
+  en: {
+    WaterHardness: ['Water hardness', { H00: 'H00 · 0–6 °dH', H01: 'H01 · 7–8 °dH', H02: 'H02 · 9–10 °dH', H03: 'H03 · 11–12 °dH',
+      H04: 'H04 · 13–16 °dH', H05: 'H05 · 17–21 °dH', H06: 'H06 · 22–30 °dH', H07: 'H07 · 31–50 °dH' },
+      'Ask your water supplier for the hardness; H00 turns the softener (salt) off.'],
+    RinseAid: ['Rinse aid amount', { Off: 'off', R01: 'level 1', R02: 'level 2', R03: 'level 3', R04: 'level 4', R05: 'level 5', R06: 'level 6' }],
+    SensitivityTurbidity: ['Turbidity sensor', { Standard: 'standard', Sensitive: 'sensitive', VerySensitive: 'very sensitive' }],
+    HotWater: ['Water connection', { ColdWater: 'cold water', HotWater: 'hot water' }],
+    ExtraDry: ['Extra dry (all programs)'],
+    EcoAsDefault: ['Program when switched on', { LastProgram: 'last used', EcoAsDefault: 'always Eco 50 °C' }],
+    InteriorLight: ['Interior light'],
+    InteriorLightMode: ['Interior light on when', { ApplianceOnDoorOpen: 'door open and machine on', AlwaysOnDoorOpen: 'door open (even when off)' }],
+    TimeLight: ['TimeLight (display on the floor)', { Off: 'off', On: 'on' }],
+    SoundLevelKey: ['Key tone', LEVEL],
+    SoundLevelSignal: ['Signal at end of program', LEVEL],
+    SilenceOnDemandDefaultTime: ['Duration of “Silence on demand”'],
+    RemoteControlLevel: ['Remote start', { Monitoring: 'off (view only)', ManualRemoteStart: 'after a key press on the machine',
+      PermanentRemoteStart: 'always allowed' }, 'If “off”, this page can no longer start programs.'],
+    AutoSmartStartEnabled: ['Smart Start automatically'],
+    AllowBackendConnection: ['Connection to the manufacturer cloud', null, 'Only needed for the vendor app; this page works locally.'],
+  },
+  de: {
+    WaterHardness: ['Wasserhärte', { H00: 'H00 · 0–6 °dH', H01: 'H01 · 7–8 °dH', H02: 'H02 · 9–10 °dH', H03: 'H03 · 11–12 °dH',
+      H04: 'H04 · 13–16 °dH', H05: 'H05 · 17–21 °dH', H06: 'H06 · 22–30 °dH', H07: 'H07 · 31–50 °dH' },
+      'Härtegrad beim Wasserversorger nachsehen; H00 schaltet die Enthärtung (Salz) ab.'],
+    RinseAid: ['Klarspüler-Menge', { Off: 'aus', R01: 'Stufe 1', R02: 'Stufe 2', R03: 'Stufe 3', R04: 'Stufe 4', R05: 'Stufe 5', R06: 'Stufe 6' }],
+    SensitivityTurbidity: ['Trübungssensor', { Standard: 'Standard', Sensitive: 'empfindlich', VerySensitive: 'sehr empfindlich' }],
+    HotWater: ['Wasseranschluss', { ColdWater: 'Kaltwasser', HotWater: 'Warmwasser' }],
+    ExtraDry: ['Extra Trocken (alle Programme)'],
+    EcoAsDefault: ['Programm beim Einschalten', { LastProgram: 'zuletzt benutztes', EcoAsDefault: 'immer Eco 50 °C' }],
+    InteriorLight: ['Innenbeleuchtung'],
+    InteriorLightMode: ['Innenlicht an bei', { ApplianceOnDoorOpen: 'Tür offen und Gerät an', AlwaysOnDoorOpen: 'Tür offen (auch wenn aus)' }],
+    TimeLight: ['TimeLight (Anzeige auf dem Boden)', { Off: 'aus', On: 'an' }],
+    SoundLevelKey: ['Tastenton', LEVEL],
+    SoundLevelSignal: ['Signal bei Programmende', LEVEL],
+    SilenceOnDemandDefaultTime: ['Dauer „Silence on demand“'],
+    RemoteControlLevel: ['Fernstart', { Monitoring: 'aus (nur anzeigen)', ManualRemoteStart: 'nach Tastendruck am Gerät',
+      PermanentRemoteStart: 'dauerhaft erlaubt' }, 'Bei „aus“ kann diese Seite keine Programme mehr starten.'],
+    AutoSmartStartEnabled: ['Smart Start automatisch'],
+    AllowBackendConnection: ['Verbindung zur Hersteller-Cloud', null, 'Nur für die Hersteller-App nötig, diese Seite arbeitet lokal.'],
+  } });
+const order = n => { const i = Object.keys(SET).indexOf(short(n)); return i < 0 ? 99 : i; };
+const SKIP_SET = /PowerState$|\.Favorite\./;
+
+let S = null, selected = null, chosen = {}, delayPref = null, restored = false, busy = false;
+let pendingSel = false, powerBusy = false;
+const pendingSet = {};  // setting -> sent value, until the machine reports it
+
+function find(name) {  // look up a value by short name, e.g. "OperationState"
+  if (!S) return undefined;
+  for (const [k, v] of Object.entries(S.values)) if (short(k) === name) return v;
+}
+const fmt = s => { s = +s; const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+const isOn = () => short(find('PowerState')) === 'On';
+const live = () => S.connected && isOn();  // selection is sent to the machine right away
+
+function render() {
+  $('setup').hidden = !S.setup; $('main').hidden = S.setup;
+  if (S.setup) { $('sub').textContent = T.notSetUp; $('dot').className = 'dot'; return; }
+  $('dot').className = 'dot' + (S.connected ? ' on' : '');
+  $('sub').textContent = S.connected ? T.connected(S.host) : T.disconnected(S.host) + (S.error ? ` – ${S.error}` : '');
+
+  const op = short(find('OperationState'));
+  const active = short(find('ActiveProgram')), sel = find('SelectedProgram');
+  const running = ['Run', 'DelayedStart', 'Pause', 'ActionRequired', 'Aborting'].includes(op);
+  $('op').textContent = OP[op] || op || '–';
+  $('prog').textContent = active ? (PROG[active] || active) : '';
+  const progress = find('ProgramProgress'), remain = find('RemainingProgramTime'), delay = find('StartInRelative');
+  $('barWrap').hidden = !running; $('bar').style.width = (progress || 0) + '%';
+  const facts = [[T.door, DOOR[short(find('DoorState'))] || short(find('DoorState'))]];
+  const est = find('RemainingProgramTimeIsEstimated') ? T.estimated : '';
+  if (running && remain) {
+    const end = new Date(Date.now() + (+remain + (op === 'DelayedStart' ? +(delay || 0) : 0)) * 1000);
+    facts.push([T.remaining, fmt(remain) + est]);
+    facts.push([T.ends, end.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' }) + T.clock]);
+  } else if (!running && remain && sel) facts.push([T.duration, T.durationNote.replace('{t}', fmt(remain))]);
+  if (running && progress != null) facts.push([T.progress, progress + ' %']);
+  if (op === 'DelayedStart' && delay) facts.push([T.startsIn, fmt(delay)]);
+  const phase = find('ProgramPhase'); if (running && phase) facts.push([T.phase, short(phase)]);
+  $('facts').innerHTML = facts.filter(f => f[1] != null).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('warnings').innerHTML = Object.entries(S.values)
+    .filter(([k, v]) => k.includes('.Event.') && short(v) === 'Present')
+    .map(([k]) => `<div class="warn">⚠ ${EVENTS[short(k)] || short(k)}</div>`).join('');
+
+  const remote = find('RemoteControlStartAllowed');
+  $('remoteHint').hidden = remote !== false || running;
+  $('abortRow').hidden = !running; $('startArea').hidden = running;
+
+  // on/off button: always shows the possible action
+  const p = $('power');
+  p.hidden = running;
+  if (!powerBusy) {
+    p.textContent = isOn() ? T.off : T.on;
+    p.className = 'power' + (isOn() ? '' : ' off');
+    p.disabled = !S.connected;
+  }
+
+  if (live() && !pendingSel) {
+    // switched on: show program and options as they are set on the machine
+    if (S.programs.some(p => p.name === sel)) selected = sel;
+    chosen = {};
+    for (const n of Object.keys(S.options)) if (S.values[n] === true) chosen[n] = true;
+    restored = true;
+  } else if (!restored && S.last) {  // off: take over the settings that were started last
+    restored = true;
+    if (S.programs.some(p => p.name === S.last.program)) selected = S.last.program;
+    for (const [n, v] of Object.entries(S.last.options || {})) if (v === true) chosen[n] = true;
+  }
+  if (delayPref === null && S.last) {
+    const rel = Object.entries(S.last.options || {}).find(([n]) => short(n) === 'StartInRelative');
+    delayPref = rel ? String(rel[1]) : '0';
+  }
+  if (!selected && sel) selected = S.programs.find(p => p.name === sel)?.name;
+  $('offHint').hidden = live() || !S.connected;
+
+  $('progs').innerHTML = '';
+  for (const p of S.programs) {
+    const b = document.createElement('button');
+    b.textContent = PROG[short(p.name)] || short(p.name);
+    b.disabled = !p.available || pendingSel; b.className = p.name === selected ? 'sel' : '';
+    b.onclick = () => { selected = p.name; pushSelection(); };
+    $('progs').append(b);
+  }
+  renderOptions();
+  $('start').disabled = !S.connected || !selected || remote === false || pendingSel;
+}
+
+// on/off options the program offers right now (StartInRelative is handled separately)
+function switchOptions(prog) {
+  return (prog.options.length ? prog.options : Object.keys(S.options)).filter(n => {
+    const o = S.options[n] || {};
+    return o.available !== false && (o.access || '').toLowerCase() !== 'read'
+      && short(n) !== 'StartInRelative' && !o.values && o.min == null;
+  });
+}
+const selection = prog => Object.fromEntries(switchOptions(prog).map(n => [n, !!chosen[n]]));
+
+function renderOptions() {
+  const prog = S.programs.find(p => p.name === selected);
+  const box = $('opts'); box.innerHTML = '';
+  $('delayRow').hidden = true;
+  if (!prog) return;
+  const rel = (prog.options.length ? prog.options : Object.keys(S.options)).find(n => short(n) === 'StartInRelative');
+  if (rel && S.options[rel]?.available !== false) setupDelay(S.options[rel]);
+  for (const n of switchOptions(prog)) {
+    const l = document.createElement('label'); l.className = 'opt' + (pendingSel ? ' pending' : '');
+    l.innerHTML = `<input type="checkbox"> ${OPT[short(n)] || short(n)}`;
+    const cb = l.querySelector('input'); cb.checked = !!chosen[n]; cb.disabled = pendingSel;
+    cb.onchange = () => { if (cb.checked) chosen[n] = true; else delete chosen[n]; pushSelection(); };
+    box.append(l);
+  }
+}
+
+// preselect program/options on the machine right away (only when it is on)
+async function pushSelection() {
+  if (!live()) return render();
+  pendingSel = true; render();
+  const prog = S.programs.find(p => p.name === selected);
+  await act({ action: 'select', program: selected, options: selection(prog) });
+  pendingSel = false; render();
+}
+
+function setupDelay(o) {
+  $('delayRow').hidden = false;
+  const sel = $('delay'), max = +(o.max || 86400), step = Math.max(+(o.stepSize || 3600), 1800);
+  if (!sel.options.length) {
+    sel.innerHTML = `<option value="0">${T.now}</option>`;
+    for (let s = 3600; s <= max; s += step < 3600 ? 3600 : step) sel.innerHTML += `<option value="${s}">${s / 3600} h</option>`;
+    sel.onchange = () => { delayPref = sel.value; };
+  }
+  if (document.activeElement !== sel) { sel.value = delayPref || '0'; if (!sel.value) sel.value = '0'; }
+}
+
+// ---- Settings menu: build once, afterwards only update the values ----
+let settingsBuilt = false;
+function settingList() {
+  return (S.settings || []).filter(s => !SKIP_SET.test(s.name) && (s.access || '').toLowerCase() === 'readwrite'
+    && s.available !== false
+    && (s.values || s.min != null || typeof S.values[s.name] === 'boolean'))
+    .sort((a, b) => order(a.name) - order(b.name));
+}
+
+function buildSettings() {
+  const box = $('settings'); box.innerHTML = '';
+  for (const s of settingList()) {
+    const [label, names, note] = SET[short(s.name)] || [short(s.name)];
+    const row = document.createElement('div'); row.className = 'set'; row.dataset.name = s.name;
+    let ctl;
+    if (s.values) {
+      ctl = document.createElement('select');
+      for (const v of Object.values(s.values)) ctl.add(new Option((names && names[v]) || v, v));
+    } else if (s.min != null) {
+      ctl = document.createElement('select');
+      const step = +(s.stepSize || 1);
+      for (let v = +s.min; v <= +s.max; v += step) ctl.add(new Option(step % 60 === 0 ? `${v / 60} min` : v, v));
+    } else {
+      ctl = document.createElement('input'); ctl.type = 'checkbox';
+    }
+    ctl.onchange = () => changeSetting(s, ctl, row);
+    const l = document.createElement('span'); l.textContent = label;
+    row.append(l, ctl);
+    const msg = document.createElement('small'); msg.textContent = note || ''; msg.hidden = !note; msg.dataset.note = note || '';
+    row.append(msg);
+    box.append(row);
+  }
+  settingsBuilt = true;
+}
+
+function renderSettings() {
+  if (!S.connected && settingsBuilt) return;
+  if (!settingsBuilt) buildSettings();
+  for (const row of $('settings').children) {
+    const name = row.dataset.name, ctl = row.children[1], v = S.values[name];
+    if (name in pendingSet) {
+      if (String(pendingSet[name]) !== String(v)) continue;  // the machine has not reported the new value yet
+      delete pendingSet[name]; row.classList.remove('pending');
+    }
+    if (document.activeElement === ctl || v === undefined) continue;
+    if (ctl.type === 'checkbox') ctl.checked = !!v; else ctl.value = String(v);
+    ctl.disabled = !S.connected;
+  }
+}
+
+async function changeSetting(s, ctl, row) {
+  const value = ctl.type === 'checkbox' ? ctl.checked : s.values ? ctl.value : +ctl.value;
+  const msg = row.children[2];
+  pendingSet[s.name] = value; row.classList.add('pending');
+  const r = await fetch('/api/action', { method: 'POST', body: JSON.stringify({ action: 'set', name: s.name, value }) });
+  const d = await r.json();
+  msg.hidden = false;
+  if (d.error) {
+    delete pendingSet[s.name]; row.classList.remove('pending');
+    msg.className = 'bad'; msg.textContent = '⛔ ' + d.error;
+  } else {
+    msg.className = 'ok'; msg.textContent = T.applied;
+    show(d);
+  }
+  setTimeout(() => { msg.className = ''; msg.textContent = msg.dataset.note; msg.hidden = !msg.dataset.note; }, 4000);
+}
+
+function renderAll() {
+  $('all').innerHTML = Object.entries(S.values || {}).sort().map(([k, v]) => `<tr><td>${k}</td><td>${typeof v === 'object' ? JSON.stringify(v) : v}</td></tr>`).join('') +
+    Object.entries(S.info || {}).map(([k, v]) => `<tr><td>info.${k}</td><td>${v}</td></tr>`).join('');
+}
+
+function show(d) {
+  if (d.error && d.setup === undefined) { $('err').textContent = '⛔ ' + d.error; return; }
+  $('err').textContent = ''; S = d; render();
+  if (!S.setup) { renderSettings(); renderAll(); }
+}
+
+async function api(path, body) {
+  busy = true;
+  try {
+    // timeout, so that a hanging request (Wi-Fi change on a phone) cannot block the page for good
+    const r = await fetch(path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(12000) });
+    const d = await r.json(); show(d); return d;
+  } catch (e) { $('err').textContent = '⛔ ' + e; }
+  finally { busy = false; }
+}
+const act = body => api('/api/action', body);
+
+$('power').onclick = async () => {
+  const on = !isOn(), p = $('power');
+  powerBusy = true;
+  p.textContent = on ? T.switchingOn : T.switchingOff;
+  p.classList.add('busy');
+  await act({ action: 'power', on });
+  // wait briefly until the machine reports the new state
+  for (let i = 0; i < 10 && isOn() !== on && S.connected; i++) {
+    await new Promise(r => setTimeout(r, 500)); await api('/api/status');
+  }
+  powerBusy = false; p.classList.remove('busy'); render();
+};
+$('abort').onclick = () => confirm(T.abortAsk) && act({ action: 'abort' });
+$('start').onclick = () => {
+  const prog = S.programs.find(p => p.name === selected);
+  // send every offered option explicitly on/off - otherwise the machine keeps
+  // its last saved values (e.g. VarioSpeed Plus)
+  const options = selection(prog);
+  const delay = +$('delay').value;
+  const rel = Object.keys(S.options).find(n => short(n) === 'StartInRelative');
+  if (!$('delayRow').hidden && delay && rel) options[rel] = delay;
+  act({ action: 'start', program: selected, options });
+};
+
+$('loginStart').onclick = async () => {
+  const w = window.open('about:blank');
+  const r = await fetch('/api/login/start', { method: 'POST' }); const d = await r.json();
+  if (d.url) { w ? (w.location = d.url) : (location.href = d.url); $('loginFinish').disabled = false; }
+  else { w && w.close(); $('err').textContent = '⛔ ' + d.error; }
+};
+$('loginFinish').onclick = async () => {
+  $('loginFinish').disabled = true; $('loginFinish').textContent = T.loading;
+  await api('/api/login/finish', { code: $('code').value });
+  $('loginFinish').textContent = T.loginFinish; $('loginFinish').disabled = false;
+};
+
+setInterval(() => busy || pendingSel || powerBusy || api('/api/status'), 3000);
+api('/api/status');
+</script>
+</body>
+</html>
